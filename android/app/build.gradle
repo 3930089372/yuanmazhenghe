@@ -1,0 +1,68 @@
+plugins {
+    id 'com.android.application'
+    id 'org.jetbrains.kotlin.android'
+    id 'org.jetbrains.kotlin.plugin.compose'
+}
+
+// 固定签名证书与小白其他应用共用，keystore 在工程外，永不打进源码包。
+def signingDir = new File(rootDir, '../../geshi-huan/signing')
+def signingPropsFile = new File(signingDir, 'signing.properties')
+def keystore = new File(signingDir, 'geshi-signing.keystore')
+if (!signingPropsFile.exists() || !keystore.exists()) {
+    throw new GradleException('Fixed signing certificate not found at ' + signingDir + '; refusing to generate a new one.')
+}
+def signingProps = new Properties()
+signingPropsFile.withInputStream { signingProps.load(it) }
+
+android {
+    namespace 'com.xiaobai.yuanmazhenghe'
+    compileSdk 36
+    buildToolsVersion '36.0.0'
+
+    defaultConfig {
+        applicationId 'com.xiaobai.yuanmazhenghe'
+        minSdk 24
+        targetSdk 34
+        versionCode 7
+        versionName '1.0'
+    }
+
+    signingConfigs {
+        fixed {
+            storeFile keystore
+            storePassword signingProps['storePassword']
+            keyAlias signingProps['keyAlias']
+            keyPassword signingProps['keyPassword']
+        }
+    }
+
+    buildTypes {
+        release {
+            minifyEnabled false
+            signingConfig signingConfigs.fixed
+        }
+        debug {
+            signingConfig signingConfigs.fixed
+        }
+    }
+
+    compileOptions {
+        sourceCompatibility JavaVersion.VERSION_17
+        targetCompatibility JavaVersion.VERSION_17
+    }
+    kotlinOptions { jvmTarget = '17' }
+    buildFeatures { compose true }
+    packaging { resources { excludes += ['/META-INF/{AL2.0,LGPL2.1}'] } }
+    lint { abortOnError false }
+}
+
+dependencies {
+    // 原生 Kotlin + Compose；液态玻璃为 Kyant Backdrop 1.0.6 源码内置（com.kyant.*，Apache-2.0）
+    implementation platform('androidx.compose:compose-bom:2025.05.01')
+    implementation 'androidx.compose.ui:ui'
+    implementation 'androidx.compose.foundation:foundation'
+    implementation 'androidx.compose.animation:animation'
+    implementation 'androidx.activity:activity:1.10.1'
+    implementation 'org.jetbrains.kotlinx:kotlinx-coroutines-android:1.10.2'
+}
+
